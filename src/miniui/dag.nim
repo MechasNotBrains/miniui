@@ -2,10 +2,10 @@
 #  miniui  |  Copyright (C) Ivan Mar (sOkam!)  |  GPL-3.0-or-later  :
 #:___________________________________________________________________
 import tinyfb
-from chroma import ColorRGBX
 import ./sdf
 import ./text
 import ./backend/tfb
+import ./backend/cpu
 
 type NodeKind * = enum
   Input
@@ -99,35 +99,9 @@ proc elements_build *(graph :Graph) :(seq[Line], seq[Rect])=
 
 proc graph_render *(screen :var tinyfb.Screen; graph :Graph; generation :int = 0) =
   let (lines, rects) = graph.elements_build()
-  let screen_width   = screen.size.width
-  let screen_height  = screen.size.height
 
-  for line in lines:
-    let margin = line.thickness + 2.0f32
-    let min_x = max(0i32, int32(min(line.start_x, line.end_x) - margin))
-    let max_x = min(int32(screen_width) - 1, int32(max(line.start_x, line.end_x) + margin))
-    let min_y = max(0i32, int32(min(line.start_y, line.end_y) - margin))
-    let max_y = min(int32(screen_height) - 1, int32(max(line.start_y, line.end_y) + margin))
-    for y in min_y .. max_y:
-      for x in min_x .. max_x:
-        var color = view_background
-        line_render(float32(x), float32(y), line, color)
-        if color != view_background:
-          screen[x.Natural, y.Natural] = ColorRGBX(r: color.red, g: color.green, b: color.blue, a: color.alpha)
-
-  for rect in rects:
-    let margin = rect.shadow_offset + 4.0f32
-    let min_x = max(0i32, int32(rect.center_x - rect.half_width - margin))
-    let max_x = min(int32(screen_width) - 1, int32(rect.center_x + rect.half_width + margin))
-    let min_y = max(0i32, int32(rect.center_y - rect.half_height - margin))
-    let max_y = min(int32(screen_height) - 1, int32(rect.center_y + rect.half_height + margin))
-    for y in min_y .. max_y:
-      for x in min_x .. max_x:
-        var color = view_background
-        rect_shadow_render(float32(x), float32(y), rect, color)
-        rect_render(float32(x), float32(y), rect, color)
-        if color != view_background:
-          screen[x.Natural, y.Natural] = ColorRGBX(r: color.red, g: color.green, b: color.blue, a: color.alpha)
+  screen.frame_render_lines(lines)
+  screen.frame_render_rects(rects)
 
   var pixels: seq[tuple[x, y: int32; color: RGBA]]
   let label_color = rgba(180u8, 180u8, 180u8, 255u8)
@@ -144,12 +118,7 @@ proc graph_render *(screen :var tinyfb.Screen; graph :Graph; generation :int = 0
   text_render(pixels, "OUTPUT", int32(graph_offset_x + layer_spacing * 2.0) - 15, 20, header_color, 1)
 
   let gen_color = rgba(80u8, 200u8, 120u8, 255u8)
-  text_render(pixels, "gen: " & $generation, 20, int32(screen_height) - 20, gen_color, 2)
+  text_render(pixels, "gen: " & $generation, 20, int32(screen.screen_height()) - 20, gen_color, 2)
 
-  for pixel in pixels:
-    if pixel.x >= 0 and pixel.x < int32(screen_width) and
-       pixel.y >= 0 and pixel.y < int32(screen_height):
-      screen[pixel.x.Natural, pixel.y.Natural] = ColorRGBX(
-        r: pixel.color.red, g: pixel.color.green,
-        b: pixel.color.blue, a: pixel.color.alpha)
+  screen.frame_render_pixels(pixels)
 

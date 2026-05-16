@@ -1,7 +1,6 @@
 #:___________________________________________________________________
 #  miniui  |  Copyright (C) Ivan Mar (sOkam!)  |  GPL-3.0-or-later  :
 #:___________________________________________________________________
-from chroma import ColorRGBX
 import miniui
 import miniui/backend/tfb as tinyfb
 
@@ -23,13 +22,7 @@ when isMainModule:
   text_render(pixels, "fitness: 98.7  gen: 42", 30, 270, green, 2)
   text_render(pixels, "nodes: 5  edges: 7  score: 0.95", 30, 300, blue, 1)
 
-  for pixel in pixels:
-    if pixel.x >= 0 and pixel.x < int32(screen.size.width) and
-       pixel.y >= 0 and pixel.y < int32(screen.size.height):
-      screen[pixel.x.Natural, pixel.y.Natural] = ColorRGBX(
-        r: pixel.color.red, g: pixel.color.green,
-        b: pixel.color.blue, a: pixel.color.alpha)
-
+  screen.frame_render_pixels(pixels)
   screen.present()
 
   while not screen.close():
